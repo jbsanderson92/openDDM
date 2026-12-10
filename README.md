@@ -105,7 +105,7 @@ RX handles resolved from `0x337C` (IDs), `0x33C0` (RAM pointers), `0x33E2` (time
 | `11` | `0x220` | `$0B58` | CIM | Remote keyfob lock/unlock/deadlock & global comfort open/close commands |
 | `12` | **`0x210`** | `$009D`–`$00A2` | BCM / CIM | Body comfort settings & **LHD/RHD layout flag (`b5[7]` = `$00A2.7`)** |
 | `13` | `0x108` | `$0097` | CIM | Bridged RPM & vehicle speed (speed lock / comfort inhibit) |
-| `14` | `0x101` | `0xE142` (ISO-TP) | Tester | Functional GMLAN diagnostic broadcast (`0x28`, `0x3E`, `0x20`) |
+| `14` | `0x101` | `0xE142` (ISO-TP) | Tester | Functional GMLAN diagnostic broadcast (`FE 01 28`, `FE 01 3E`, `FE 01 20`) |
 | `15` | **`0x060`** | `$0095` | CIM | **Master Ignition & Bus Sleep State** (`00 00` = Sleep) |
 
 ---
@@ -242,9 +242,9 @@ static inline void openddm_on_rx(openddm_t *d, uint16_t id,
         }
     } else if (id == 0x210u && dlc >= 6u) {
         d->rhd_layout = (p[5] & 0x80u) != 0u;
-    } else if (id == 0x101u && dlc >= 2u) {
-        if (p[1] == 0x28u) d->comm_muted = true;
-        if (p[1] == 0x20u) d->comm_muted = false;
+    } else if (id == 0x101u && dlc >= 3u && (p[0] == 0xFEu || p[0] == 0xA0u) && (p[1] & 0xF0u) == 0x00u) {
+        if (p[2] == 0x28u) d->comm_muted = true;
+        if (p[2] == 0x20u) d->comm_muted = false;
     } else if (id == 0x243u && dlc >= 2u) {
         if (p[0] == 0x01u && p[1] == 0x3Eu) {
             const uint8_t ok[8] = { 0x01u, 0x7Eu, 0, 0, 0, 0, 0, 0 };
